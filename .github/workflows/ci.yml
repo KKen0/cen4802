@@ -1,7 +1,11 @@
+
 name: CEN4802 Continuous Integration
 
 on:
   push:
+    branches:
+      - main
+  pull_request:
     branches:
       - main
   workflow_dispatch:
@@ -12,10 +16,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
@@ -25,7 +29,7 @@ jobs:
         run: mvn -B clean package
 
       - name: Upload WAR artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: cen4802-war
           path: target/*.war
@@ -33,11 +37,47 @@ jobs:
       - name: Build Docker image
         run: docker build -t cen4802-app:latest -t cen4802-app:${{ github.sha }} .
 
+      - name: Start Docker container
+        run: docker run -d --name cen4802-ci-test -p 8085:8080 cen4802-app:${{ github.sha }}
+
+      - name: Wait for application
+        run: |
+          for i in {1..45}; do
+            if curl -fsS http://localhost:8085/cen4802/ > /dev/null; then
+              echo "Application is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs cen4802-ci-test
+          exit 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Run automated load test
+        run: |
+          python scripts/load_test.py \
+            --url http://localhost:8085/cen4802/calculate \
+            --requests 100 \
+            --concurrency 10 \
+            --output load-test-report.json
+
+      - name: Upload load test report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cen4802-load-test-results
+          path: load-test-report.json
+          if-no-files-found: warn
+
       - name: Save Docker image
         run: docker save cen4802-app:latest cen4802-app:${{ github.sha }} -o cen4802-app.tar
 
       - name: Upload Docker image artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: cen4802-docker-image
           path: cen4802-app.tar
