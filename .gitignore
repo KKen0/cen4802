@@ -38,3 +38,8 @@ terraform/.terraform.tfstate.lock.info
 
 # Java Flight Recorder files
 *.jfr
+
+# Automated load testing reports
+load-test-results.json
+load-test-failure-check.json
+load-test-report.json
