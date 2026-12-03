@@ -312,3 +312,54 @@ The results showed allocation activity related to console logging, including
 Based on these results, one potential performance improvement would be to use
 the `INFO` logging level instead of `FINE` during normal application operation
 to reduce detailed logging and formatting overhead.
+
+
+## CEN4802 Final Project - Integrated DevOps Workflow
+
+For the Final Project, the existing Purchase Calculator was extended with
+automated load testing integrated into the GitHub Actions CI workflow.
+
+The load testing script is stored in:
+
+`scripts/load_test.py`
+
+The script was developed using Python and sends multiple HTTP POST requests
+to the Purchase Calculator running inside a Docker container.
+
+The automated load test collects:
+
+- Total HTTP requests
+- Successful requests
+- Failed requests
+- Average response time
+- 95th-percentile response time
+- Total test duration
+
+The script was first tested locally using 100 requests with 10 concurrent
+workers. All 100 requests completed successfully with no failures.
+
+A controlled test using an invalid endpoint was also performed to verify
+that the script correctly detects unsuccessful requests.
+
+The GitHub Actions workflow was updated to:
+
+- Run automatically for pull requests targeting `main`
+- Build and test the Java application using Maven and JUnit
+- Package the application as a WAR file
+- Build the Docker image
+- Start the containerized application
+- Run the Python load testing script
+- Upload the load testing results as a GitHub Actions artifact
+
+The load testing results are saved in:
+
+`load-test-report.json`
+
+The GitHub Actions workflow successfully completed the automated load test
+with 100 successful requests and no failures.
+
+The workflow also generated the WAR artifact, Docker image artifact, and
+load testing report.
+
+This enhancement connects automated testing, continuous integration, and
+application containerization into the existing DevOps workflow.
