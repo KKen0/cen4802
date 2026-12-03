@@ -21,7 +21,8 @@ resource "docker_container" "cen4802_app" {
   name  = "cen4802-terraform-container"
   image = data.docker_image.cen4802.id
 
-  memory = 384
+  memory      = 384
+  memory_swap = 768
 
   ports {
     internal = 8080
